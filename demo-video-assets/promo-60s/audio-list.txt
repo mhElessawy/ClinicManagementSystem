@@ -1,0 +1,8 @@
+file 'part-0.wav'
+file 'part-1.wav'
+file 'part-2.wav'
+file 'part-3.wav'
+file 'part-4.wav'
+file 'part-5.wav'
+file 'part-6.wav'
+file 'part-7.wav'

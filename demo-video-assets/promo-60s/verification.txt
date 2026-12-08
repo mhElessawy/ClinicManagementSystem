@@ -1,0 +1,42 @@
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'D:\project\ClinicManagementSystemEng\demo-video-assets\promo-60s\Clinic-Promo-60s-AR.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf63.1.102
+  Duration: 00:01:00.00, start: 0.000000, bitrate: 792 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1920x1080, 607 kb/s, 24 fps, 24 tbr, 12288 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      encoder         : Lavc63.1.102 libx264
+  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, mono, fltp, 178 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+[Parsed_volumedetect_0 @ 000001a8e4e304c0] n_samples: 0
+Stream mapping:
+  Stream #0:0 -> #0:0 (h264 (native) -> wrapped_avframe (native))
+  Stream #0:1 -> #0:1 (aac (native) -> pcm_s16le (native))
+Press [q] to stop, [?] for help
+Output #0, null, to 'pipe:':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf63.1.102
+  Stream #0:0(und): Video: wrapped_avframe, yuv420p(progressive), 1920x1080, q=2-31, 200 kb/s, 24 fps, 24 tbn (default)
+    Metadata:
+      encoder         : Lavc63.1.102 wrapped_avframe
+      handler_name    : VideoHandler
+  Stream #0:1(und): Audio: pcm_s16le, 48000 Hz, mono, s16, 768 kb/s (default)
+    Metadata:
+      encoder         : Lavc63.1.102 pcm_s16le
+      handler_name    : SoundHandler
+frame=   78 fps=0.0 q=-0.0 size=N/A time=00:00:03.96 bitrate=N/A speed=7.44x elapsed=0:00:00.53    frame=  195 fps=182 q=-0.0 size=N/A time=00:00:08.85 bitrate=N/A speed=8.25x elapsed=0:00:01.07    frame=  316 fps=198 q=-0.0 size=N/A time=00:00:13.88 bitrate=N/A speed=8.71x elapsed=0:00:01.59    frame=  438 fps=208 q=-0.0 size=N/A time=00:00:18.96 bitrate=N/A speed=8.99x elapsed=0:00:02.10    frame=  550 fps=208 q=-0.0 size=N/A time=00:00:23.63 bitrate=N/A speed=8.96x elapsed=0:00:02.63    frame=  671 fps=210 q=-0.0 size=N/A time=00:00:28.67 bitrate=N/A speed=8.99x elapsed=0:00:03.18    frame=  771 fps=207 q=-0.0 size=N/A time=00:00:32.85 bitrate=N/A speed=8.81x elapsed=0:00:03.73    frame=  889 fps=209 q=-0.0 size=N/A time=00:00:37.76 bitrate=N/A speed=8.88x elapsed=0:00:04.25    frame= 1000 fps=209 q=-0.0 size=N/A time=00:00:42.38 bitrate=N/A speed=8.86x elapsed=0:00:04.78    frame= 1113 fps=210 q=-0.0 size=N/A time=00:00:47.10 bitrate=N/A speed=8.89x elapsed=0:00:05.29    frame= 1231 fps=211 q=-0.0 size=N/A time=00:00:52.01 bitrate=N/A speed=8.92x elapsed=0:00:05.82    frame= 1360 fps=214 q=-0.0 size=N/A time=00:00:57.38 bitrate=N/A speed=9.03x elapsed=0:00:06.35    [Parsed_volumedetect_0 @ 000001a8e6868380] n_samples: 2880000
+[Parsed_volumedetect_0 @ 000001a8e6868380] mean_volume: -18.8 dB
+[Parsed_volumedetect_0 @ 000001a8e6868380] max_volume: -2.1 dB
+[Parsed_volumedetect_0 @ 000001a8e6868380] histogram_2db: 66
+[Parsed_volumedetect_0 @ 000001a8e6868380] histogram_3db: 559
+[Parsed_volumedetect_0 @ 000001a8e6868380] histogram_4db: 1655
+[Parsed_volumedetect_0 @ 000001a8e6868380] histogram_5db: 4323
+[out#0/null @ 000001a8e4d97f00] video:596KiB audio:5625KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+frame= 1440 fps=216 q=-0.0 Lsize=N/A time=00:01:00.00 bitrate=N/A speed=9.01x elapsed=0:00:06.66    

@@ -1,0 +1,84 @@
+using ClinicManagementSystem.Models;
+using ClinicManagementSystem.Helpers;
+using ClinicManagementSystem.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore.Query;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+
+var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../../"));
+// Only an isolated SQLite database is used. The application's startup and SQL Server migrations never run.
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = root, WebRootPath = Path.Combine(root,"wwwroot"), EnvironmentName="Development" });
+builder.WebHost.UseUrls("http://127.0.0.1:5186");
+builder.Logging.ClearProviders();builder.Logging.AddConsole();builder.Logging.AddFilter((category,level)=>level>=LogLevel.Warning);
+builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
+builder.Services.AddControllersWithViews(o=>o.Filters.Add<ClinicAccessFilter>()).AddApplicationPart(typeof(ClinicManagementSystem.Controllers.HomeController).Assembly);
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IFileProcessingService,FileProcessingService>();
+builder.Services.AddScoped<IEmailService,EmailService>();
+builder.Services.Configure<EmailSettings>(_=>{});
+var dbFile = Path.Combine(root,"demo-video-assets/site-promo/host/preview.sqlite");
+builder.Services.AddDbContext<ApplicationDbContext>((sp,o)=>o.UseSqlite("Data Source="+dbFile).ReplaceService<IAggregateMethodCallTranslatorProvider,RelationalAggregateMethodCallTranslatorProvider>().ReplaceService<IModelCustomizer,PreviewModelCustomizer>(),contextLifetime:ServiceLifetime.Scoped);
+var app=builder.Build();
+using(var scope=app.Services.CreateScope()) {
+ var accessor=scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
+ accessor.HttpContext=new DefaultHttpContext { Session=new DemoSession() };
+ SessionHelper.SetUserSession(accessor.HttpContext.Session,1,"admin","Admin","Demo Administrator",roleId:1);
+ var db=scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+ await db.Database.EnsureCreatedAsync();
+ if(!db.Clinics.Any()) {
+   var clinic=new Clinic { Name="Demo Medical Clinic",Code="CL-DEMO",Phone="DEMO",Email="clinic@example.test",Active=true,SubscriptionEndsOn=ClinicSubscription.Today.AddYears(1) };
+   db.Clinics.Add(clinic); await db.SaveChangesAsync();
+   var group=new DoctorGroup { ClinicId=clinic.Id,GroupName=clinic.Name };
+   db.DoctorGroups.Add(group);await db.SaveChangesAsync();
+   db.UserInfos.Add(new UserInfo {ClinicId=clinic.Id,GroupId=group.Id,UserName="demo-manager",UserPassword=BCrypt.Net.BCrypt.HashPassword("Preview123!"),UserFullName="Clinic Manager",RoleId=6,Active=true});
+   await db.SaveChangesAsync();
+   string[] names={"Dr. Ahmed Hassan","Dr. Sara Ali","Dr. Omar Khaled"};
+   for(int n=0;n<3;n++) {
+     var doctor=new DoctorInfo { ClinicId=clinic.Id,DoctorName=names[n],DoctorTitle="Specialist",SpecialistId=n+1,DoctorCivilId=$"DEMO-D{n+1}",DoctorTel1="DEMO",Email=$"doctor{n+1}@example.test",CanLogin=true,LoginUsername=$"demo-doctor{n+1}",LoginPassword=BCrypt.Net.BCrypt.HashPassword("Preview123!"),Active=true,RegDate=DateTime.Today.AddMonths(-3) };
+     db.DoctorInfos.Add(doctor);await db.SaveChangesAsync();
+     db.DoctorGroupMembers.Add(new DoctorGroupMember {ClinicId=clinic.Id,DoctorGroupId=group.Id,DoctorId=doctor.Id});
+     db.DoctorAssists.Add(new DoctorAssist {ClinicId=clinic.Id,DoctorId=doctor.Id,AssistName=new[]{"Mona Adel","Nour Samir","Hala Tarek"}[n],AssistTel1="DEMO",Active=true,CanLogin=true,LoginUsername=$"demo-assistant{n+1}",LoginPassword=BCrypt.Net.BCrypt.HashPassword("Preview123!")});
+     db.DoctorReceptions.Add(new DoctorReception {ClinicId=clinic.Id,DoctorId=doctor.Id,ReceptionName=new[]{"Reem Salem","Aya Mostafa","Lina Mahmoud"}[n],ReceptionTel1="DEMO",Active=true,CanLogin=true,LoginUsername=$"demo-reception{n+1}",LoginPassword=BCrypt.Net.BCrypt.HashPassword("Preview123!")});
+     await db.SaveChangesAsync();
+     for(int j=0;j<4;j++) {
+       var patient=new Patient {ClinicId=clinic.Id,DoctorId=doctor.Id,PatientName=$"Demo Patient {n*4+j+1:00}",PatientCivilID=$"DEMO-P{n*4+j+1:000}",PatientTel1="DEMO",PatientAddress="Sample data for presentation",BirthDate=new DateTime(1985+j*4,3,15)};
+       db.Patients.Add(patient);await db.SaveChangesAsync();
+       var appt=new Appointment {ClinicId=clinic.Id,DoctorId=doctor.Id,PatientId=patient.Id,AppointmentDate=DateTime.Today,AppointmentTime=new TimeSpan(10+j,0,0),Reason=j%2==0?"Follow-up consultation":"Routine check-up",Status=j==0?"Completed":"Scheduled",CreatedBy=doctor.Id,CreatedByType="Doctor"};
+       db.Appointments.Add(appt);await db.SaveChangesAsync();
+       db.PatientDiagnoses.Add(new PatientDiagnosis {ClinicId=clinic.Id,PatientId=patient.Id,DoctorId=doctor.Id,AppointmentId=appt.Id,DiagnosisDate=DateTime.Today.AddDays(-j),DiagnosisDetails="Sample consultation record. Routine follow-up documented. This is fictional demonstration data.",Active=true});
+       var invoice=new PatientInvoice {ClinicId=clinic.Id,PatientId=patient.Id,DoctorId=doctor.Id,AppointmentId=appt.Id,InvoiceNumber=$"DEMO-{n*4+j+1:000}",InvoiceDate=DateTime.Today,PaidAmount=25,PaymentStatus="Paid",PaymentMethod="Cash",CreatedBy=doctor.Id,CreatedByType="Doctor",Notes="Demonstration invoice"};
+       db.PatientInvoices.Add(invoice);await db.SaveChangesAsync();
+       db.PatientInvoiceItems.Add(new PatientInvoiceItem {ClinicId=clinic.Id,InvoiceId=invoice.Id,ServiceName="Consultation",Quantity=1,UnitPrice=25});
+       await db.SaveChangesAsync();
+     }
+   }
+   foreach(var name in new[]{"General consultation","Routine follow-up","Initial assessment"})db.DiagnosisTemplates.Add(new DiagnosisTemplate {ClinicId=clinic.Id,Name=name,Content="Presenting complaint reviewed. Clinical observations documented. Follow-up plan recorded.",Active=true});
+   await db.SaveChangesAsync();
+ }
+ accessor.HttpContext=null;
+}
+app.UseDeveloperExceptionPage();app.UseStaticFiles();app.UseRouting();app.UseSession();app.UseAuthorization();
+app.MapControllerRoute("default","{controller=Account}/{action=Login}/{id?}");
+Console.WriteLine("Demo preview ready at http://127.0.0.1:5186");
+app.Run();
+
+sealed class PreviewModelCustomizer(ModelCustomizerDependencies deps):ModelCustomizer(deps) {
+ public override void Customize(ModelBuilder builder,DbContext context) {
+  base.Customize(builder,context);
+  // SQLite presentation host stores times as sortable strings; production uses SQL Server.
+  foreach(var entity in builder.Model.GetEntityTypes())foreach(var property in entity.GetProperties())
+   if((Nullable.GetUnderlyingType(property.ClrType)??property.ClrType)==typeof(TimeSpan))property.SetValueConverter(new TimeSpanToStringConverter());
+ }
+}
+
+sealed class DemoSession:ISession {
+ readonly Dictionary<string,byte[]> values=new();
+ public bool IsAvailable=>true;public string Id=>"preview-seed";public IEnumerable<string> Keys=>values.Keys;
+ public void Clear()=>values.Clear();public Task CommitAsync(CancellationToken t=default)=>Task.CompletedTask;public Task LoadAsync(CancellationToken t=default)=>Task.CompletedTask;
+ public void Remove(string k)=>values.Remove(k);public void Set(string k,byte[] v)=>values[k]=v;public bool TryGetValue(string k,out byte[]? v)=>values.TryGetValue(k,out v);
+}

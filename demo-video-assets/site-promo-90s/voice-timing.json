@@ -1,0 +1,68 @@
+[
+  {
+    "chapter": "عيادتك في مكان واحد",
+    "voice_seconds": 5.66,
+    "slot_seconds": 6,
+    "tempo": 1.029
+  },
+  {
+    "chapter": "رؤية أوضح ليومك",
+    "voice_seconds": 8.4,
+    "slot_seconds": 8,
+    "tempo": 1.12
+  },
+  {
+    "chapter": "من أول حجز",
+    "voice_seconds": 10.22,
+    "slot_seconds": 10,
+    "tempo": 1.076
+  },
+  {
+    "chapter": "كل مريض له ملف",
+    "voice_seconds": 9.79,
+    "slot_seconds": 10,
+    "tempo": 1.031
+  },
+  {
+    "chapter": "متابعة منظمة",
+    "voice_seconds": 9.77,
+    "slot_seconds": 10,
+    "tempo": 1.028
+  },
+  {
+    "chapter": "قوالب جاهزة لفريقك",
+    "voice_seconds": 7.66,
+    "slot_seconds": 8,
+    "tempo": 1.021
+  },
+  {
+    "chapter": "فريقك يعمل معًا",
+    "voice_seconds": 7.99,
+    "slot_seconds": 8,
+    "tempo": 1.065
+  },
+  {
+    "chapter": "الفاتورة بكل تفاصيلها",
+    "voice_seconds": 8.98,
+    "slot_seconds": 8,
+    "tempo": 1.197
+  },
+  {
+    "chapter": "أرقام تساعدك تتابع",
+    "voice_seconds": 8.09,
+    "slot_seconds": 8,
+    "tempo": 1.079
+  },
+  {
+    "chapter": "عيادتك وحسابات فريقك",
+    "voice_seconds": 7.42,
+    "slot_seconds": 8,
+    "tempo": 1
+  },
+  {
+    "chapter": "ابدأ بعرض تجريبي",
+    "voice_seconds": 6.67,
+    "slot_seconds": 6,
+    "tempo": 1.213
+  }
+]
