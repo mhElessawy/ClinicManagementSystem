@@ -11,9 +11,8 @@ namespace ClinicManagementSystem.Models
         public int? ClinicId { get; set; }
         public virtual Clinic? Clinic { get; set; }
 
-        [Required(ErrorMessage = "Doctor is required")]
         [Display(Name = "Doctor")]
-        public int DoctorId { get; set; }
+        public int? DoctorId { get; set; }
 
         [Required(ErrorMessage = "Assistant name is required")]
         [StringLength(100)]

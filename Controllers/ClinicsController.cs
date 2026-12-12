@@ -1,4 +1,4 @@
-﻿using ClinicManagementSystem.Helpers;
+using ClinicManagementSystem.Helpers;
 using ClinicManagementSystem.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -86,6 +86,70 @@ public class ClinicsController(ApplicationDbContext db) : Controller
         clinic.SubscriptionEndsOn = endsOn;
         await db.SaveChangesAsync();
         TempData["Success"] = "Clinic subscription updated successfully.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private async Task<IClinicOwned?> FindAccount(int clinicId, string accountType, int accountId) => accountType switch
+    {
+        "Manager" => await db.UserInfos.SingleOrDefaultAsync(u => u.Id == accountId && u.ClinicId == clinicId),
+        "Doctor" => await db.DoctorInfos.SingleOrDefaultAsync(u => u.Id == accountId && u.ClinicId == clinicId),
+        "Assistant" => await db.DoctorAssists.SingleOrDefaultAsync(u => u.Id == accountId && u.ClinicId == clinicId),
+        "Reception" => await db.DoctorReceptions.SingleOrDefaultAsync(u => u.Id == accountId && u.ClinicId == clinicId),
+        _ => null
+    };
+
+    private static string AccountName(IClinicOwned account) => account switch
+    {
+        UserInfo u => u.UserName,
+        DoctorInfo d => d.LoginUsername ?? d.DoctorName,
+        DoctorAssist a => a.LoginUsername ?? a.AssistName,
+        DoctorReception r => r.LoginUsername ?? r.ReceptionName,
+        _ => ""
+    };
+
+    [HttpGet]
+    public async Task<IActionResult> ChangePassword(int id, string accountType, int accountId)
+    {
+        if (!SessionHelper.IsSuperAdmin(HttpContext.Session)) return StatusCode(403);
+        var clinic = await db.Clinics.FindAsync(id);
+        var account = await FindAccount(id, accountType, accountId);
+        if (clinic == null || account == null) return NotFound();
+        ViewBag.ClinicName = clinic.Name;
+        ViewBag.AccountName = AccountName(account);
+        ViewBag.ClinicId = id;
+        return View(new ClinicPasswordUpdate { AccountId = accountId, AccountType = accountType });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangePassword(int id, ClinicPasswordUpdate update)
+    {
+        if (!SessionHelper.IsSuperAdmin(HttpContext.Session)) return StatusCode(403);
+        var clinic = await db.Clinics.FindAsync(id);
+        var account = await FindAccount(id, update.AccountType, update.AccountId);
+        if (clinic == null || account == null) return NotFound();
+        if (System.Text.Encoding.UTF8.GetByteCount(update.NewPassword ?? "") > 72)
+            ModelState.AddModelError(nameof(update.NewPassword), "Password must not exceed 72 UTF-8 bytes.");
+        if (!ModelState.IsValid)
+        {
+            ViewBag.ClinicName = clinic.Name;
+            ViewBag.AccountName = AccountName(account);
+            ViewBag.ClinicId = id;
+            return View(update);
+        }
+        var hash = BCrypt.Net.BCrypt.HashPassword(update.NewPassword);
+        switch (account)
+        {
+            case UserInfo u: u.UserPassword = hash; break;
+            case DoctorInfo d:
+                d.LoginPassword = hash;
+                d.PasswordResetToken = null;
+                d.PasswordResetTokenExpiry = null;
+                break;
+            case DoctorAssist a: a.LoginPassword = hash; break;
+            case DoctorReception r: r.LoginPassword = hash; break;
+        }
+        await db.SaveChangesAsync();
+        TempData["Success"] = "Account password changed successfully.";
         return RedirectToAction(nameof(Details), new { id });
     }
 }

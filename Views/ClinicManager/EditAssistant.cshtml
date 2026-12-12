@@ -18,13 +18,6 @@
 
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label asp-for="DoctorId" class="form-label">Doctor <span class="text-danger">*</span></label>
-                    <select asp-for="DoctorId" asp-items="ViewBag.DoctorId" class="form-select">
-                        <option value="">-- Select Doctor --</option>
-                    </select>
-                    <span asp-validation-for="DoctorId" class="text-danger"></span>
-                </div>
-                <div class="col-md-6">
                     <label asp-for="AssistName" class="form-label">Assistant Name <span class="text-danger">*</span></label>
                     <input asp-for="AssistName" class="form-control" />
                     <span asp-validation-for="AssistName" class="text-danger"></span>

@@ -73,12 +73,18 @@
         </div>
 
         <div class="mt-3">
-            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+            @if (!ClinicManagementSystem.Helpers.SessionHelper.IsDoctor(Context.Session))
+{
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
                 <i class="fas fa-edit"></i> Edit
             </a>
-            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger">
+}
+            @if (!ClinicManagementSystem.Helpers.SessionHelper.IsDoctor(Context.Session))
+{
+<a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger">
                 <i class="fas fa-trash"></i> Delete
             </a>
+}
             <a asp-action="Index" class="btn btn-secondary">
                 <i class="fas fa-arrow-left"></i> Back to List
             </a>

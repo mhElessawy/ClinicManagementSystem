@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using ClinicManagementSystem.Models;
@@ -73,19 +73,15 @@ namespace ClinicManagementSystem.Controllers
             var userType = SessionHelper.GetUserType(HttpContext.Session);
             var doctorId = SessionHelper.GetDoctorId(HttpContext.Session);
 
-            // Auto-assign doctor only for doctors; assistants/receptionists can choose from their group
+            // Auto-assign doctor only for doctors; clinic staff can choose from their clinic
             if (userType == SessionHelper.TYPE_DOCTOR && doctorId.HasValue)
             {
                 patient.DoctorId = doctorId.Value;
             }
-            else if ((userType == SessionHelper.TYPE_ASSISTANT || userType == SessionHelper.TYPE_RECEPTION) && doctorId.HasValue)
+            else if (SessionHelper.IsClinicStaff(HttpContext.Session))
             {
-                // Validate selected doctor is in the user's group
-                var groupDoctorIds = await _context.GetGroupDoctorIdsAsync(doctorId.Value);
-                if (!patient.DoctorId.HasValue || !groupDoctorIds.Contains(patient.DoctorId.Value))
-                {
+                if (patient.DoctorId.HasValue && !await _context.DoctorInfos.AnyAsync(d => d.Id == patient.DoctorId && d.ClinicId == _context.CurrentClinicId))
                     ModelState.AddModelError("DoctorId", "Select a doctor from your clinic.");
-                }
             }
 
             if (ModelState.IsValid)
@@ -107,7 +103,7 @@ namespace ClinicManagementSystem.Controllers
 
             IQueryable<DoctorInfo> doctorsQuery = _context.DoctorInfos.Where(d => d.Active);
 
-            if ((userType == SessionHelper.TYPE_DOCTOR || userType == SessionHelper.TYPE_ASSISTANT || userType == SessionHelper.TYPE_RECEPTION) && doctorId.HasValue)
+            if ((userType == SessionHelper.TYPE_DOCTOR) && doctorId.HasValue)
             {
                 var groupDoctorIds = await _context.GetGroupDoctorIdsAsync(doctorId.Value);
                 doctorsQuery = doctorsQuery.Where(d => groupDoctorIds.Contains(d.Id));

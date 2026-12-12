@@ -18,9 +18,15 @@
         <a asp-action="Index" class="btn btn-secondary">
             <i class="fas fa-list"></i> List View
         </a>
-        <a asp-action="Create" class="btn btn-success">
+        @if (!ClinicManagementSystem.Helpers.SessionHelper.IsSuperAdmin(Context.Session))
+{
+@if (!ClinicManagementSystem.Helpers.SessionHelper.IsDoctor(Context.Session))
+{
+<a asp-action="Create" class="btn btn-success">
             <i class="fas fa-plus"></i> New Appointment
         </a>
+}
+}
     </div>
 </div>
 
@@ -100,18 +106,24 @@ else
                                         
                                         @if (appointment.Status == "Scheduled")
                                         {
-                                            <a asp-action="Edit" asp-route-id="@appointment.Id" class="btn btn-sm btn-primary">
+                                            @if (!ClinicManagementSystem.Helpers.SessionHelper.IsDoctor(Context.Session))
+{
+<a asp-action="Edit" asp-route-id="@appointment.Id" class="btn btn-sm btn-primary">
                                                 <i class="fas fa-edit"></i> Edit
                                             </a>
+}
                                             
                                             @if (Context.Session.GetString("UserType") == "Doctor" || Context.Session.GetString("UserType") == "Admin")
                                             {
-                                                <form asp-action="Complete" asp-route-id="@appointment.Id" method="post" style="display: inline;">
+                                                @if (!ClinicManagementSystem.Helpers.SessionHelper.IsDoctor(Context.Session))
+{
+<form asp-action="Complete" asp-route-id="@appointment.Id" method="post" style="display: inline;">
                                                     @Html.AntiForgeryToken()
                                                     <button type="submit" class="btn btn-sm btn-success" title="Complete">
                                                         <i class="fas fa-check"></i>
                                                     </button>
                                                 </form>
+}
                                             }
                                         }
                                     </div>

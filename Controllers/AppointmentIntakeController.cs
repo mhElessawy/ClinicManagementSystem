@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ClinicManagementSystem.Models;
 using ClinicManagementSystem.Helpers;
@@ -35,10 +35,10 @@ namespace ClinicManagementSystem.Controllers
                 .Include(a => a.Doctor)
                 .Include(a => a.Intake);
 
-            // Filter by doctor/assistant - MUST have doctorId to see appointments
-            if (userType == SessionHelper.TYPE_DOCTOR || userType == SessionHelper.TYPE_ASSISTANT)
+            // Doctors retain their scope; clinic staff see clinic appointments.
+            if (userType == SessionHelper.TYPE_DOCTOR)
             {
-                if (!doctorId.HasValue)
+                if (userType == SessionHelper.TYPE_DOCTOR && !doctorId.HasValue)
                 {
                     // Doctor/Assistant without valid DoctorId - return empty list
                     return View(new List<Appointment>());
@@ -88,7 +88,7 @@ namespace ClinicManagementSystem.Controllers
             if (id == null) return NotFound();
 
             var doctorId = SessionHelper.GetDoctorId(HttpContext.Session);
-            if (!doctorId.HasValue)
+            if (userType == SessionHelper.TYPE_DOCTOR && !doctorId.HasValue)
             {
                 TempData["Error"] = userType == SessionHelper.TYPE_DOCTOR
                     ? "Doctor ID not found"
@@ -106,7 +106,7 @@ namespace ClinicManagementSystem.Controllers
             if (appointment == null) return NotFound();
 
             // Check if this appointment belongs to this doctor
-            if (appointment.DoctorId != doctorId.Value)
+            if (userType == SessionHelper.TYPE_DOCTOR && appointment.DoctorId != doctorId.Value)
             {
                 TempData["Error"] = "You don't have permission to access this appointment";
                 return RedirectToAction(nameof(Index));
@@ -152,7 +152,7 @@ namespace ClinicManagementSystem.Controllers
             }
 
             var doctorId = SessionHelper.GetDoctorId(HttpContext.Session);
-            if (!doctorId.HasValue)
+            if (userType == SessionHelper.TYPE_DOCTOR && !doctorId.HasValue)
             {
                 TempData["Error"] = userType == SessionHelper.TYPE_DOCTOR
                     ? "Doctor ID not found"
@@ -169,7 +169,7 @@ namespace ClinicManagementSystem.Controllers
 
             if (appointment == null) return NotFound();
 
-            if (appointment.DoctorId != doctorId.Value)
+            if (userType == SessionHelper.TYPE_DOCTOR && appointment.DoctorId != doctorId.Value)
             {
                 TempData["Error"] = "You don't have permission to access this appointment";
                 return RedirectToAction(nameof(Index));
@@ -274,7 +274,7 @@ namespace ClinicManagementSystem.Controllers
             if (intake == null) return NotFound();
 
             // Check access
-            if (userType != SessionHelper.TYPE_ADMIN)
+            if (userType != SessionHelper.TYPE_ADMIN && !SessionHelper.IsClinicStaff(HttpContext.Session))
             {
                 if (!doctorId.HasValue || intake.Appointment?.DoctorId != doctorId.Value)
                 {
@@ -332,7 +332,7 @@ namespace ClinicManagementSystem.Controllers
 
             if (intake == null) return NotFound();
 
-            if (intake.Appointment?.DoctorId != doctorId)
+            if (!SessionHelper.IsClinicStaff(HttpContext.Session) && intake.Appointment?.DoctorId != doctorId)
             {
                 TempData["Error"] = "You don't have permission to modify this intake";
                 return RedirectToAction(nameof(Index));

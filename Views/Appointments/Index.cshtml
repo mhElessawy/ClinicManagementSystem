@@ -14,9 +14,15 @@
 
 <div class="row mb-3">
     <div class="col-md-6">
-        <a asp-action="Create" class="btn btn-success">
+        @if (!ClinicManagementSystem.Helpers.SessionHelper.IsSuperAdmin(Context.Session))
+{
+@if (!ClinicManagementSystem.Helpers.SessionHelper.IsDoctor(Context.Session))
+{
+<a asp-action="Create" class="btn btn-success">
             <i class="fas fa-plus"></i> New Appointment
         </a>
+}
+}
         <a asp-action="Calendar" class="btn btn-info">
             <i class="fas fa-calendar"></i> Calendar View
         </a>
@@ -94,7 +100,7 @@
                             <th>Date</th>
                             <th>Time</th>
                             <th>Patient</th>
-                            @if (ViewBag.IsDoctorOrAssistant != true)
+                            @if (ViewBag.IsDoctor != true)
                             {
                                 <th>Doctor</th>
                             }
@@ -118,7 +124,7 @@
                                     <i class="fas fa-user-injured text-info"></i>
                                     @appointment.Patient?.PatientName
                                 </td>
-                                @if (ViewBag.IsDoctorOrAssistant != true)
+                                @if (ViewBag.IsDoctor != true)
                                 {
                                     <td>
                                         <i class="fas fa-user-md text-success"></i>
@@ -180,7 +186,7 @@
                                         <span class="badge bg-secondary">
                                             <i class="fas fa-clock"></i> Waiting
                                         </span>
-                                        @if (ViewBag.IsAssistant == true || ViewBag.IsDoctor == true)
+                                        @if (ViewBag.IsAssistant == true)
                                         {
                                             <a asp-controller="AppointmentIntake" asp-action="Perform" asp-route-id="@appointment.Id" class="btn btn-sm btn-link p-0" title="Start Intake">
                                                 <i class="fas fa-clipboard-check"></i>
@@ -213,30 +219,54 @@
                                     </a>
                                     @if (!appointment.IsDeleted)
                                     {
-                                        @if (appointment.Status == "Scheduled")
+                                        @if (ClinicManagementSystem.Helpers.SessionHelper.IsClinicManager(Context.Session))
                                         {
-                                            <a asp-action="Edit" asp-route-id="@appointment.Id" class="btn btn-sm btn-primary" title="Edit">
+                                            @if (!ClinicManagementSystem.Helpers.SessionHelper.IsDoctor(Context.Session))
+{
+<a asp-action="Edit" asp-route-id="@appointment.Id" class="btn btn-sm btn-primary" title="Edit appointment" aria-label="Edit appointment">
                                                 <i class="fas fa-edit"></i>
                                             </a>
+}
+                                        }
+                                        @if (appointment.Status == "Scheduled")
+                                        {
+                                            @if (!ClinicManagementSystem.Helpers.SessionHelper.IsClinicManager(Context.Session))
+                                            {
+                                                @if (!ClinicManagementSystem.Helpers.SessionHelper.IsDoctor(Context.Session))
+{
+<a asp-action="Edit" asp-route-id="@appointment.Id" class="btn btn-sm btn-primary" title="Edit">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+}
+                                            }
                                             @if (Context.Session.GetString("UserType") == "Doctor" || Context.Session.GetString("UserType") == "Admin")
                                             {
-                                                <form asp-action="Complete" asp-route-id="@appointment.Id" method="post" style="display: inline;">
+                                                @if (!ClinicManagementSystem.Helpers.SessionHelper.IsDoctor(Context.Session))
+{
+<form asp-action="Complete" asp-route-id="@appointment.Id" method="post" style="display: inline;">
                                                     @Html.AntiForgeryToken()
                                                     <button type="submit" class="btn btn-sm btn-success" title="Mark as Completed">
                                                         <i class="fas fa-check"></i>
                                                     </button>
                                                 </form>
+}
                                             }
-                                            <form asp-action="Cancel" asp-route-id="@appointment.Id" method="post" style="display: inline;">
+                                            @if (!ClinicManagementSystem.Helpers.SessionHelper.IsDoctor(Context.Session))
+{
+<form asp-action="Cancel" asp-route-id="@appointment.Id" method="post" style="display: inline;">
                                                 @Html.AntiForgeryToken()
                                                 <button type="submit" class="btn btn-sm btn-warning" title="Cancel" onclick="return confirm('Cancel this appointment?')">
                                                     <i class="fas fa-times"></i>
                                                 </button>
                                             </form>
+}
                                         }
-                                        <a asp-action="Delete" asp-route-id="@appointment.Id" class="btn btn-sm btn-danger" title="Delete">
+                                        @if (!ClinicManagementSystem.Helpers.SessionHelper.IsDoctor(Context.Session))
+{
+<a asp-action="Delete" asp-route-id="@appointment.Id" class="btn btn-sm btn-danger" title="Delete">
                                             <i class="fas fa-trash"></i>
                                         </a>
+}
                                     }
                                 </td>
                             </tr>

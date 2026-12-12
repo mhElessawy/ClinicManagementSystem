@@ -25,7 +25,6 @@ else
                     <thead class="table-light">
                         <tr>
                             <th>Assistant Name</th>
-                            <th>Doctor</th>
                             <th>Phone</th>
                             <th>Username</th>
                             <th>Status</th>
@@ -37,12 +36,6 @@ else
                         {
                             <tr>
                                 <td class="fw-semibold">@assistant.AssistName</td>
-                                <td>
-                                    @if (assistant.Doctor != null)
-                                    {
-                                        <span class="badge bg-primary">@assistant.Doctor.DoctorName</span>
-                                    }
-                                </td>
                                 <td>@(assistant.AssistTel1 ?? "-")</td>
                                 <td>
                                     @if (!string.IsNullOrEmpty(assistant.LoginUsername))

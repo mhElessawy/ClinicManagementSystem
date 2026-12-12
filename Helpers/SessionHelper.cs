@@ -75,6 +75,8 @@ namespace ClinicManagementSystem.Helpers
             return session.GetInt32(GROUP_ID);
         }
 
+        public static bool IsClinicStaff(ISession session) => IsAssistant(session) || IsReception(session);
+
         // Check User Type
         public static bool IsSuperAdmin(ISession session) =>
             IsAdmin(session) && GetRoleId(session) == 1 && !session.GetInt32("ClinicId").HasValue;

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using ClinicManagementSystem.Models;
@@ -30,7 +30,7 @@ namespace ClinicManagementSystem.Controllers
                 .Include(i => i.Items);
 
             // Reception and Assistant see only their doctor's group invoices
-            if (userType == SessionHelper.TYPE_RECEPTION || userType == SessionHelper.TYPE_ASSISTANT || userType == SessionHelper.TYPE_DOCTOR)
+            if (userType == SessionHelper.TYPE_DOCTOR)
             {
                 if (!sessionDoctorId.HasValue)
                     return View(new List<PatientInvoice>());
@@ -453,7 +453,7 @@ namespace ClinicManagementSystem.Controllers
                 .Include(i => i.Items)
                 .Where(i => i.InvoiceDate >= fromDate && i.InvoiceDate <= toDate);
 
-            if (userType == SessionHelper.TYPE_DOCTOR || userType == SessionHelper.TYPE_RECEPTION || userType == SessionHelper.TYPE_ASSISTANT)
+            if (userType == SessionHelper.TYPE_DOCTOR)
             {
                 if (!sessionDoctorId.HasValue)
                     return View(new List<DoctorIncomeViewModel>());
@@ -496,10 +496,13 @@ namespace ClinicManagementSystem.Controllers
             var userType = SessionHelper.GetUserType(HttpContext.Session);
             var sessionDoctorId = SessionHelper.GetDoctorId(HttpContext.Session);
 
+            if (SessionHelper.IsClinicStaff(HttpContext.Session))
+                return _context.CurrentClinicId.HasValue && invoice.ClinicId == _context.CurrentClinicId;
+
             if (userType == SessionHelper.TYPE_ADMIN)
                 return true;
 
-            if ((userType == SessionHelper.TYPE_DOCTOR || userType == SessionHelper.TYPE_RECEPTION || userType == SessionHelper.TYPE_ASSISTANT) && sessionDoctorId.HasValue)
+            if ((userType == SessionHelper.TYPE_DOCTOR) && sessionDoctorId.HasValue)
             {
                 var groupDoctorIds = await _context.GetGroupDoctorIdsAsync(sessionDoctorId.Value);
                 return groupDoctorIds.Contains(invoice.DoctorId);
@@ -516,7 +519,7 @@ namespace ClinicManagementSystem.Controllers
             IQueryable<Patient> patientsQuery = _context.Patients;
             IQueryable<DoctorInfo> doctorsQuery = _context.DoctorInfos.Where(d => d.Active);
 
-            if (userType == SessionHelper.TYPE_DOCTOR || userType == SessionHelper.TYPE_RECEPTION || userType == SessionHelper.TYPE_ASSISTANT)
+            if (userType == SessionHelper.TYPE_DOCTOR)
             {
                 if (sessionDoctorId.HasValue)
                 {
@@ -545,7 +548,7 @@ namespace ClinicManagementSystem.Controllers
 
             IQueryable<DoctorInfo> doctorsQuery = _context.DoctorInfos.Where(d => d.Active);
 
-            if (userType == SessionHelper.TYPE_DOCTOR || userType == SessionHelper.TYPE_RECEPTION || userType == SessionHelper.TYPE_ASSISTANT)
+            if (userType == SessionHelper.TYPE_DOCTOR)
             {
                 if (sessionDoctorId.HasValue)
                 {

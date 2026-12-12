@@ -28,40 +28,28 @@ namespace ClinicManagementSystem.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            var doctorId = SessionHelper.GetDoctorId(HttpContext.Session);
-            if (!doctorId.HasValue)
-                return RedirectToAction("Index", "Home");
 
-            // Get doctor info
-            var doctor = await _context.DoctorInfos
-                .Include(d => d.Specialist)
-                .FirstOrDefaultAsync(d => d.Id == doctorId.Value);
-
-            ViewBag.DoctorName = doctor?.DoctorName;
-            ViewBag.DoctorSpecialist = doctor?.Specialist?.SpecialistName;
-
+            ViewBag.DoctorName = (await _context.Clinics.FindAsync(_context.CurrentClinicId))?.Name;
             // Get statistics
             ViewBag.TotalPatients = await _context.Patients
-                .CountAsync(p => p.DoctorId == doctorId.Value);
+                .CountAsync();
 
             ViewBag.TotalAppointments = await _context.Appointments
-                .CountAsync(a => a.DoctorId == doctorId.Value && !a.IsDeleted);
+                .CountAsync(a => !a.IsDeleted);
 
             ViewBag.ScheduledAppointments = await _context.Appointments
-                .CountAsync(a => a.DoctorId == doctorId.Value && a.Status == "Scheduled" && !a.IsDeleted);
+                .CountAsync(a => a.Status == "Scheduled" && !a.IsDeleted);
 
             ViewBag.TodayAppointments = await _context.Appointments
-                .CountAsync(a => a.DoctorId == doctorId.Value 
-                              && a.AppointmentDate.Date == DateTime.Today 
+                .CountAsync(a => a.AppointmentDate.Date == DateTime.Today
                               && a.Status == "Scheduled" && !a.IsDeleted);
 
             ViewBag.ThisWeekAppointments = await _context.Appointments
-                .CountAsync(a => a.DoctorId == doctorId.Value 
-                              && a.AppointmentDate >= DateTime.Today.AddDays(-7) 
+                .CountAsync(a => a.AppointmentDate >= DateTime.Today.AddDays(-7)
                               && a.Status == "Scheduled" && !a.IsDeleted);
 
             ViewBag.MyAppointmentsCreated = await _context.Appointments
-                .CountAsync(a => a.CreatedBy == SessionHelper.GetUserId(HttpContext.Session) 
+                .CountAsync(a => a.CreatedBy == SessionHelper.GetUserId(HttpContext.Session)
                               && a.CreatedByType == "Assistant");
 
             return View();
@@ -80,16 +68,12 @@ namespace ClinicManagementSystem.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            var doctorId = SessionHelper.GetDoctorId(HttpContext.Session);
-            if (!doctorId.HasValue)
-                return RedirectToAction("Index", "Home");
 
             var patients = await _context.Patients
-                .Where(p => p.DoctorId == doctorId.Value)
                 .OrderBy(p => p.PatientName)
                 .ToListAsync();
 
-            ViewBag.DoctorName = (await _context.DoctorInfos.FindAsync(doctorId.Value))?.DoctorName;
+            ViewBag.DoctorName = (await _context.Clinics.FindAsync(_context.CurrentClinicId))?.Name;
 
             return View(patients);
         }
@@ -107,13 +91,10 @@ namespace ClinicManagementSystem.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            var doctorId = SessionHelper.GetDoctorId(HttpContext.Session);
-            if (!doctorId.HasValue)
-                return RedirectToAction("Index", "Home");
 
             IQueryable<Appointment> appointmentsQuery = _context.Appointments
                 .Include(a => a.Patient)
-                .Where(a => a.DoctorId == doctorId.Value && !a.IsDeleted);
+                .Where(a => !a.IsDeleted);
 
             if (fromDate.HasValue)
                 appointmentsQuery = appointmentsQuery.Where(a => a.AppointmentDate >= fromDate.Value);
@@ -129,7 +110,7 @@ namespace ClinicManagementSystem.Controllers
                 .ThenByDescending(a => a.AppointmentTime)
                 .ToListAsync();
 
-            ViewBag.DoctorName = (await _context.DoctorInfos.FindAsync(doctorId.Value))?.DoctorName;
+            ViewBag.DoctorName = (await _context.Clinics.FindAsync(_context.CurrentClinicId))?.Name;
             ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
             ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
             ViewBag.SelectedStatus = status;
@@ -168,19 +149,15 @@ namespace ClinicManagementSystem.Controllers
             if (!SessionHelper.IsLoggedIn(HttpContext.Session))
                 return RedirectToAction("Login", "Account");
 
-            var doctorId = SessionHelper.GetDoctorId(HttpContext.Session);
-            if (!doctorId.HasValue)
-                return RedirectToAction("Index", "Home");
 
             var patients = await _context.Patients
-                .Where(p => p.DoctorId == doctorId.Value)
                 .OrderBy(p => p.PatientName)
                 .ToListAsync();
 
             using (var workbook = new XLWorkbook())
             {
                 var worksheet = workbook.Worksheets.Add("Doctor Patients");
-                
+
                 worksheet.Cell(1, 1).Value = "Patient Name";
                 worksheet.Cell(1, 2).Value = "Civil ID";
                 worksheet.Cell(1, 3).Value = "Phone 1";
@@ -208,8 +185,8 @@ namespace ClinicManagementSystem.Controllers
                 {
                     workbook.SaveAs(stream);
                     var content = stream.ToArray();
-                    return File(content, 
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", 
+                    return File(content,
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                         $"Doctor_Patients_{DateTime.Now:yyyyMMdd}.xlsx");
                 }
             }

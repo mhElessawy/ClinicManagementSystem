@@ -72,7 +72,7 @@ public class LoginService
                 UserName = assistant.LoginUsername,
                 FullName = assistant.AssistName,
                 UserType = userType,
-                DoctorId = assistant.DoctorId,
+                DoctorId = null,
                 ClinicId = clinicId
             };
         }
@@ -88,7 +88,7 @@ public class LoginService
                 UserName = reception.LoginUsername,
                 FullName = reception.ReceptionName,
                 UserType = userType,
-                DoctorId = reception.DoctorId,
+                DoctorId = null,
                 ClinicId = clinicId
             };
         }

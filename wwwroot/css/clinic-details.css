@@ -1,0 +1,18 @@
+.clinic-details { padding: 16px 0 32px; color: #24334b; }
+.clinic-hero { background: linear-gradient(120deg, #12314d, #126e81); color: #fff; border-radius: 20px; padding: 30px; box-shadow: 0 12px 30px #12314d18; }
+.clinic-eyebrow { font-size: .75rem; letter-spacing: .14em; opacity: .8; }
+.clinic-hero h1 { font-weight: 700; }
+.clinic-hero .fa-phone, .clinic-hero .fa-envelope, .clinic-hero .fa-location-dot { opacity: .7; }
+.clinic-subscription { border-top: 1px solid #ffffff35; }
+.clinic-subscription small { color: #c9e0e8; }
+.clinic-stat, .clinic-section { background: #fff; border: 1px solid #e3eaf1; border-radius: 16px; box-shadow: 0 5px 16px #12314d06; }
+.clinic-stat { padding: 20px; display: flex; flex-direction: column; gap: 5px; }
+.clinic-stat i { color: #16788b; margin-bottom: 5px; }
+.clinic-stat strong { font-size: 1.8rem; line-height: 1.2; }
+.clinic-stat span { color: #69788c; font-size: .85rem; }
+.clinic-section { overflow: hidden; }
+.clinic-section h2 { font-weight: 650; }
+.clinic-section th { background: #f4f7fa; color: #6b788a; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; padding: 14px 20px; white-space: nowrap; }
+.clinic-section td { padding: 15px 20px; border-color: #edf1f5; }
+.clinic-section tr:last-child td { border-bottom: 0; }
+@media (max-width: 576px) { .clinic-hero { padding: 22px; } .clinic-stat { padding: 16px; } }

@@ -366,7 +366,7 @@ namespace ClinicManagementSystem.Migrations
                 b.Property<int?>("ClinicId")
                     .HasColumnType("int");
 
-                b.Property<int>("DoctorId")
+                b.Property<int?>("DoctorId")
                     .HasColumnType("int");
 
                 b.Property<DateTime?>("LastLoginDate")
@@ -575,7 +575,7 @@ namespace ClinicManagementSystem.Migrations
                 b.Property<int?>("ClinicId")
                     .HasColumnType("int");
 
-                b.Property<int>("DoctorId")
+                b.Property<int?>("DoctorId")
                     .HasColumnType("int");
 
                 b.Property<DateTime?>("LastLoginDate")
@@ -1329,8 +1329,7 @@ namespace ClinicManagementSystem.Migrations
                 b.HasOne("ClinicManagementSystem.Models.DoctorInfo", "Doctor")
                     .WithMany("DoctorAssists")
                     .HasForeignKey("DoctorId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.SetNull);
 
                 b.Navigation("Clinic");
 
@@ -1408,8 +1407,7 @@ namespace ClinicManagementSystem.Migrations
                 b.HasOne("ClinicManagementSystem.Models.DoctorInfo", "Doctor")
                     .WithMany("DoctorReceptions")
                     .HasForeignKey("DoctorId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.SetNull);
 
                 b.Navigation("Clinic");
 

@@ -50,9 +50,9 @@ namespace ClinicManagementSystem.Controllers
             ViewBag.TotalPatients = await _context.Patients.CountAsync();
             ViewBag.TotalDoctors = doctorIds.Count;
             ViewBag.TotalAssistants = await _context.DoctorAssists
-                .CountAsync(a => doctorIds.Contains(a.DoctorId));
+                .CountAsync();
             ViewBag.TotalReceptionists = await _context.DoctorReceptions
-                .CountAsync(r => doctorIds.Contains(r.DoctorId));
+                .CountAsync();
             ViewBag.TotalIncome = await _context.DoctorSubscriptions
                 .Where(s => doctorIds.Contains(s.DoctorId))
                 .SumAsync(s => (decimal?)(s.CostMoney ?? 0)) ?? 0;
@@ -308,19 +308,18 @@ namespace ClinicManagementSystem.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            var doctorIds = await GetGroupDoctorIdsAsync();
 
             var assistants = await _context.DoctorAssists
                 .Include(a => a.Doctor)
-                .Where(a => doctorIds.Contains(a.DoctorId))
-                .OrderBy(a => a.Doctor!.DoctorName)
+                .Where(a => a.ClinicId == _context.CurrentClinicId)
+                .OrderBy(a => a.AssistName)
                 .ToListAsync();
 
             return View(assistants);
         }
 
         // GET: ClinicManager/AddAssistant
-        public async Task<IActionResult> AddAssistant()
+        public IActionResult AddAssistant()
         {
             if (!SessionHelper.IsLoggedIn(HttpContext.Session))
                 return RedirectToAction("Login", "Account");
@@ -330,7 +329,6 @@ namespace ClinicManagementSystem.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            await PopulateGroupDoctors();
             return View();
         }
 
@@ -339,6 +337,10 @@ namespace ClinicManagementSystem.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddAssistant(DoctorAssist assistant)
         {
+            assistant.DoctorId = null;
+            assistant.Doctor = null;
+            ModelState.Remove("DoctorId");
+            ModelState.Remove("Doctor");
             if (!SessionHelper.IsLoggedIn(HttpContext.Session))
                 return RedirectToAction("Login", "Account");
             if (!IsClinicManager())
@@ -347,20 +349,13 @@ namespace ClinicManagementSystem.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            var doctorIds = await GetGroupDoctorIdsAsync();
-            if (!doctorIds.Contains(assistant.DoctorId))
-            {
-                TempData["Error"] = "Selected doctor is not in your group";
-                await PopulateGroupDoctors();
-                return View(assistant);
-            }
 
             if (!string.IsNullOrEmpty(assistant.LoginUsername))
             {
                 if (await _context.DoctorAssists.AnyAsync(a => a.LoginUsername == assistant.LoginUsername))
                 {
                     ModelState.AddModelError("LoginUsername", "This username is already taken");
-                    await PopulateGroupDoctors(assistant.DoctorId);
+
                     return View(assistant);
                 }
             }
@@ -379,7 +374,6 @@ namespace ClinicManagementSystem.Controllers
                 return RedirectToAction(nameof(Assistants));
             }
 
-            await PopulateGroupDoctors(assistant.DoctorId);
             return View(assistant);
         }
 
@@ -396,18 +390,17 @@ namespace ClinicManagementSystem.Controllers
 
             if (id == null) return NotFound();
 
-            var doctorIds = await GetGroupDoctorIdsAsync();
-            var assistant = await _context.DoctorAssists
-                .FirstOrDefaultAsync(a => a.Id == id && doctorIds.Contains(a.DoctorId));
+            var assistant = await _context.DoctorAssists.AsNoTracking()
+                .FirstOrDefaultAsync(a => a.Id == id && a.ClinicId == _context.CurrentClinicId);
 
             if (assistant == null)
             {
-                TempData["Error"] = "Assistant not found or not in your group";
+                TempData["Error"] = "Assistant not found or not in your clinic";
                 return RedirectToAction(nameof(Assistants));
             }
 
             assistant.LoginPassword = "";
-            await PopulateGroupDoctors(assistant.DoctorId);
+
             return View(assistant);
         }
 
@@ -416,6 +409,10 @@ namespace ClinicManagementSystem.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> EditAssistant(int id, DoctorAssist assistant)
         {
+            assistant.DoctorId = null;
+            assistant.Doctor = null;
+            ModelState.Remove("DoctorId");
+            ModelState.Remove("Doctor");
             if (!SessionHelper.IsLoggedIn(HttpContext.Session))
                 return RedirectToAction("Login", "Account");
             if (!IsClinicManager())
@@ -426,23 +423,16 @@ namespace ClinicManagementSystem.Controllers
 
             if (id != assistant.Id) return NotFound();
 
-            var doctorIds = await GetGroupDoctorIdsAsync();
             var existingAssist = await _context.DoctorAssists
                 .AsNoTracking()
-                .FirstOrDefaultAsync(a => a.Id == id && doctorIds.Contains(a.DoctorId));
+                .FirstOrDefaultAsync(a => a.Id == id && a.ClinicId == _context.CurrentClinicId);
 
             if (existingAssist == null)
             {
-                TempData["Error"] = "Assistant not found or not in your group";
+                TempData["Error"] = "Assistant not found or not in your clinic";
                 return RedirectToAction(nameof(Assistants));
             }
 
-            if (!doctorIds.Contains(assistant.DoctorId))
-            {
-                TempData["Error"] = "Selected doctor is not in your group";
-                await PopulateGroupDoctors(existingAssist.DoctorId);
-                return View(assistant);
-            }
 
             if (ModelState.IsValid)
             {
@@ -471,7 +461,6 @@ namespace ClinicManagementSystem.Controllers
                 return RedirectToAction(nameof(Assistants));
             }
 
-            await PopulateGroupDoctors(assistant.DoctorId);
             return View(assistant);
         }
 
@@ -488,14 +477,13 @@ namespace ClinicManagementSystem.Controllers
 
             if (id == null) return NotFound();
 
-            var doctorIds = await GetGroupDoctorIdsAsync();
             var assistant = await _context.DoctorAssists
                 .Include(a => a.Doctor)
-                .FirstOrDefaultAsync(a => a.Id == id && doctorIds.Contains(a.DoctorId));
+                .FirstOrDefaultAsync(a => a.Id == id && a.ClinicId == _context.CurrentClinicId);
 
             if (assistant == null)
             {
-                TempData["Error"] = "Assistant not found or not in your group";
+                TempData["Error"] = "Assistant not found or not in your clinic";
                 return RedirectToAction(nameof(Assistants));
             }
 
@@ -515,9 +503,8 @@ namespace ClinicManagementSystem.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            var doctorIds = await GetGroupDoctorIdsAsync();
-            var assistant = await _context.DoctorAssists
-                .FirstOrDefaultAsync(a => a.Id == id && doctorIds.Contains(a.DoctorId));
+            var assistant = await _context.DoctorAssists.AsNoTracking()
+                .FirstOrDefaultAsync(a => a.Id == id && a.ClinicId == _context.CurrentClinicId);
 
             if (assistant != null)
             {
@@ -540,19 +527,18 @@ namespace ClinicManagementSystem.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            var doctorIds = await GetGroupDoctorIdsAsync();
 
             var receptionists = await _context.DoctorReceptions
                 .Include(r => r.Doctor)
-                .Where(r => doctorIds.Contains(r.DoctorId))
-                .OrderBy(r => r.Doctor!.DoctorName)
+                .Where(r => r.ClinicId == _context.CurrentClinicId)
+                .OrderBy(r => r.ReceptionName)
                 .ToListAsync();
 
             return View(receptionists);
         }
 
         // GET: ClinicManager/AddReceptionist
-        public async Task<IActionResult> AddReceptionist()
+        public IActionResult AddReceptionist()
         {
             if (!SessionHelper.IsLoggedIn(HttpContext.Session))
                 return RedirectToAction("Login", "Account");
@@ -562,7 +548,6 @@ namespace ClinicManagementSystem.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            await PopulateGroupDoctors();
             return View();
         }
 
@@ -571,6 +556,10 @@ namespace ClinicManagementSystem.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddReceptionist(DoctorReception reception)
         {
+            reception.DoctorId = null;
+            reception.Doctor = null;
+            ModelState.Remove("DoctorId");
+            ModelState.Remove("Doctor");
             if (!SessionHelper.IsLoggedIn(HttpContext.Session))
                 return RedirectToAction("Login", "Account");
             if (!IsClinicManager())
@@ -579,20 +568,13 @@ namespace ClinicManagementSystem.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            var doctorIds = await GetGroupDoctorIdsAsync();
-            if (!doctorIds.Contains(reception.DoctorId))
-            {
-                TempData["Error"] = "Selected doctor is not in your group";
-                await PopulateGroupDoctors();
-                return View(reception);
-            }
 
             if (!string.IsNullOrEmpty(reception.LoginUsername))
             {
                 if (await _context.DoctorReceptions.AnyAsync(r => r.LoginUsername == reception.LoginUsername))
                 {
                     ModelState.AddModelError("LoginUsername", "This username is already taken");
-                    await PopulateGroupDoctors(reception.DoctorId);
+
                     return View(reception);
                 }
             }
@@ -611,7 +593,6 @@ namespace ClinicManagementSystem.Controllers
                 return RedirectToAction(nameof(Receptionists));
             }
 
-            await PopulateGroupDoctors(reception.DoctorId);
             return View(reception);
         }
 
@@ -628,18 +609,17 @@ namespace ClinicManagementSystem.Controllers
 
             if (id == null) return NotFound();
 
-            var doctorIds = await GetGroupDoctorIdsAsync();
-            var reception = await _context.DoctorReceptions
-                .FirstOrDefaultAsync(r => r.Id == id && doctorIds.Contains(r.DoctorId));
+            var reception = await _context.DoctorReceptions.AsNoTracking()
+                .FirstOrDefaultAsync(r => r.Id == id && r.ClinicId == _context.CurrentClinicId);
 
             if (reception == null)
             {
-                TempData["Error"] = "Receptionist not found or not in your group";
+                TempData["Error"] = "Receptionist not found or not in your clinic";
                 return RedirectToAction(nameof(Receptionists));
             }
 
             reception.LoginPassword = "";
-            await PopulateGroupDoctors(reception.DoctorId);
+
             return View(reception);
         }
 
@@ -648,6 +628,10 @@ namespace ClinicManagementSystem.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> EditReceptionist(int id, DoctorReception reception)
         {
+            reception.DoctorId = null;
+            reception.Doctor = null;
+            ModelState.Remove("DoctorId");
+            ModelState.Remove("Doctor");
             if (!SessionHelper.IsLoggedIn(HttpContext.Session))
                 return RedirectToAction("Login", "Account");
             if (!IsClinicManager())
@@ -658,23 +642,16 @@ namespace ClinicManagementSystem.Controllers
 
             if (id != reception.Id) return NotFound();
 
-            var doctorIds = await GetGroupDoctorIdsAsync();
             var existingReception = await _context.DoctorReceptions
                 .AsNoTracking()
-                .FirstOrDefaultAsync(r => r.Id == id && doctorIds.Contains(r.DoctorId));
+                .FirstOrDefaultAsync(r => r.Id == id && r.ClinicId == _context.CurrentClinicId);
 
             if (existingReception == null)
             {
-                TempData["Error"] = "Receptionist not found or not in your group";
+                TempData["Error"] = "Receptionist not found or not in your clinic";
                 return RedirectToAction(nameof(Receptionists));
             }
 
-            if (!doctorIds.Contains(reception.DoctorId))
-            {
-                TempData["Error"] = "Selected doctor is not in your group";
-                await PopulateGroupDoctors(existingReception.DoctorId);
-                return View(reception);
-            }
 
             if (ModelState.IsValid)
             {
@@ -703,7 +680,6 @@ namespace ClinicManagementSystem.Controllers
                 return RedirectToAction(nameof(Receptionists));
             }
 
-            await PopulateGroupDoctors(reception.DoctorId);
             return View(reception);
         }
 
@@ -720,14 +696,13 @@ namespace ClinicManagementSystem.Controllers
 
             if (id == null) return NotFound();
 
-            var doctorIds = await GetGroupDoctorIdsAsync();
             var reception = await _context.DoctorReceptions
                 .Include(r => r.Doctor)
-                .FirstOrDefaultAsync(r => r.Id == id && doctorIds.Contains(r.DoctorId));
+                .FirstOrDefaultAsync(r => r.Id == id && r.ClinicId == _context.CurrentClinicId);
 
             if (reception == null)
             {
-                TempData["Error"] = "Receptionist not found or not in your group";
+                TempData["Error"] = "Receptionist not found or not in your clinic";
                 return RedirectToAction(nameof(Receptionists));
             }
 
@@ -747,9 +722,8 @@ namespace ClinicManagementSystem.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
-            var doctorIds = await GetGroupDoctorIdsAsync();
-            var reception = await _context.DoctorReceptions
-                .FirstOrDefaultAsync(r => r.Id == id && doctorIds.Contains(r.DoctorId));
+            var reception = await _context.DoctorReceptions.AsNoTracking()
+                .FirstOrDefaultAsync(r => r.Id == id && r.ClinicId == _context.CurrentClinicId);
 
             if (reception != null)
             {

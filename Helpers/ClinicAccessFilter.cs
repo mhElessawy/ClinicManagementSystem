@@ -1,4 +1,4 @@
-﻿using ClinicManagementSystem.Models;
+using ClinicManagementSystem.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +15,29 @@ public sealed class ClinicAccessFilter(ApplicationDbContext db) : IAsyncActionFi
             context.ExceptionHandled = true;
         }
     }
+
+    private static bool DoctorCanAccess(string controller, string action, string method)
+    {
+        if (controller.Equals("PatientDiagnoses", StringComparison.OrdinalIgnoreCase)) return true;
+        if (controller.Equals("Profile", StringComparison.OrdinalIgnoreCase))
+            return new[] { "Index", "EditDoctor", "ChangePassword" }.Contains(action, StringComparer.OrdinalIgnoreCase);
+        if (!HttpMethods.IsGet(method) && !HttpMethods.IsHead(method)) return false;
+        var actions = controller.ToLowerInvariant() switch
+        {
+            "home" => new[] { "Index" },
+            "patientfiles" => new[] { "Download" },
+            "patients" => new[] { "Index", "Details" },
+            "appointments" => new[] { "Index", "Details", "Calendar" },
+            "appointmentintake" => new[] { "Details", "ViewByAppointment" },
+            _ => Array.Empty<string>()
+        };
+        return actions.Contains(action, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static readonly HashSet<string> ClinicalCreationControllers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "DoctorInfos", "DoctorAssists", "DoctorGroups", "Patients", "Appointments", "PatientDiagnoses"
+    };
 
     private static readonly HashSet<string> SiteAdminControllers = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -61,6 +84,23 @@ public sealed class ClinicAccessFilter(ApplicationDbContext db) : IAsyncActionFi
             context.Result = new RedirectToActionResult("Login", "Account", null);
             return;
         }
+        // Doctors provide diagnoses and read clinic records; administration belongs to clinic managers.
+        if (SessionHelper.IsDoctor(session) && !DoctorCanAccess(controller,
+            context.RouteData.Values["action"]?.ToString() ?? "Index", context.HttpContext.Request.Method))
+        {
+            context.Result = new StatusCodeResult(StatusCodes.Status403Forbidden);
+            return;
+        }
+
+        // Site administrators manage clinics, not clinical record creation.
+        if (SessionHelper.IsSuperAdmin(session) &&
+            string.Equals(context.RouteData.Values["action"]?.ToString(), "Create", StringComparison.OrdinalIgnoreCase) &&
+            ClinicalCreationControllers.Contains(controller))
+        {
+            context.Result = new StatusCodeResult(StatusCodes.Status403Forbidden);
+            return;
+        }
+
         if (SiteAdminControllers.Contains(controller) && !SessionHelper.IsSuperAdmin(session))
         {
             context.Result = new StatusCodeResult(StatusCodes.Status403Forbidden);

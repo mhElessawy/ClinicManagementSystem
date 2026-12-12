@@ -1,4 +1,4 @@
-﻿@model IEnumerable<ClinicManagementSystem.Models.Appointment>
+@model IEnumerable<ClinicManagementSystem.Models.Appointment>
 
 @{
     ViewData["Title"] = "Doctor's Appointments";
@@ -7,7 +7,7 @@
 <div class="row mb-3">
     <div class="col-md-12">
         <h2><i class="fas fa-calendar-alt"></i> Doctor's Appointments</h2>
-        <p class="text-muted">Dr. @ViewBag.DoctorName</p>
+        <p class="text-muted">@ViewBag.DoctorName</p>
         <hr />
     </div>
 </div>

@@ -36,7 +36,7 @@ namespace ClinicManagementSystem.Controllers
                 .Include(a => a.Intake);
 
             // Filter by doctor/assistant (includes doctor group members)
-            if (userType == SessionHelper.TYPE_DOCTOR || userType == SessionHelper.TYPE_ASSISTANT || userType == SessionHelper.TYPE_RECEPTION)
+            if (userType == SessionHelper.TYPE_DOCTOR)
             {
                 if (!doctorId.HasValue)
                 {
@@ -142,19 +142,15 @@ namespace ClinicManagementSystem.Controllers
             appointment.CreatedByType = userType;
             appointment.CreatedDate = DateTime.Now;
 
-            // Auto-assign doctor only for doctors; assistants/receptionists can choose from their group
+            // Auto-assign doctor only for doctors; clinic staff can choose from their clinic
             if (userType == SessionHelper.TYPE_DOCTOR && doctorId.HasValue)
             {
                 appointment.DoctorId = doctorId.Value;
             }
-            else if ((userType == SessionHelper.TYPE_ASSISTANT || userType == SessionHelper.TYPE_RECEPTION) && doctorId.HasValue)
+            else if (SessionHelper.IsClinicStaff(HttpContext.Session))
             {
-                // Validate selected doctor is in the user's group
-                var groupDoctorIds = await _context.GetGroupDoctorIdsAsync(doctorId.Value);
-                if (!groupDoctorIds.Contains(appointment.DoctorId))
-                {
-                    ModelState.AddModelError("DoctorId", "íÌÈ ÇÎÊíÇÑ ØÈíÈ ãä ÇáãÌãæÚÉ");
-                }
+                if (!await _context.DoctorInfos.AnyAsync(d => d.Id == appointment.DoctorId && d.ClinicId == _context.CurrentClinicId))
+                    ModelState.AddModelError("DoctorId", "Select a doctor from your clinic.");
             }
 
             // Validate appointment date/time
@@ -202,7 +198,7 @@ namespace ClinicManagementSystem.Controllers
             if (appointment == null) return NotFound();
 
             // Check access
-            if (!await CanAccessAppointmentAsync(appointment))
+            if (!await CanEditAppointmentAsync(appointment))
             {
                 TempData["Error"] = "You don't have permission to edit this appointment";
                 return RedirectToAction(nameof(Index));
@@ -223,11 +219,20 @@ namespace ClinicManagementSystem.Controllers
             if (id != appointment.Id) return NotFound();
 
             // Check access
-            var existingAppointment = await _context.Appointments.AsNoTracking().FirstOrDefaultAsync(a => a.Id == id);
-            if (existingAppointment == null || !await CanAccessAppointmentAsync(existingAppointment))
+            var existingAppointment = await _context.Appointments.FirstOrDefaultAsync(a => a.Id == id);
+            if (existingAppointment == null || !await CanEditAppointmentAsync(existingAppointment))
             {
                 TempData["Error"] = "You don't have permission to edit this appointment";
                 return RedirectToAction(nameof(Index));
+            }
+
+            if (SessionHelper.IsClinicManager(HttpContext.Session))
+            {
+                var clinicId = HttpContext.Session.GetInt32("ClinicId");
+                if (!await _context.Patients.AnyAsync(p => p.Id == appointment.PatientId && p.ClinicId == clinicId))
+                    ModelState.AddModelError("PatientId", "Select a patient from your clinic.");
+                if (!await _context.DoctorInfos.AnyAsync(d => d.Id == appointment.DoctorId && d.ClinicId == clinicId))
+                    ModelState.AddModelError("DoctorId", "Select a doctor from your clinic.");
             }
 
             // Validate appointment date/time
@@ -244,7 +249,8 @@ namespace ClinicManagementSystem.Controllers
                             && a.AppointmentDate == appointment.AppointmentDate
                             && a.AppointmentTime == appointment.AppointmentTime
                             && a.Status != "Cancelled"
-                            && a.Active);
+                            && a.Active
+                            && !a.IsDeleted);
 
             if (hasConflict)
             {
@@ -255,12 +261,15 @@ namespace ClinicManagementSystem.Controllers
             {
                 try
                 {
-                    // Preserve creator info
-                    appointment.CreatedBy = existingAppointment.CreatedBy;
-                    appointment.CreatedByType = existingAppointment.CreatedByType;
-                    appointment.CreatedDate = existingAppointment.CreatedDate;
-
-                    _context.Update(appointment);
+                    // Apply the editable form fields; preserve ownership and audit information.
+                    existingAppointment.PatientId = appointment.PatientId;
+                    existingAppointment.DoctorId = appointment.DoctorId;
+                    existingAppointment.AppointmentDate = appointment.AppointmentDate.Date;
+                    existingAppointment.AppointmentTime = appointment.AppointmentTime;
+                    existingAppointment.Reason = appointment.Reason;
+                    existingAppointment.Notes = appointment.Notes;
+                    existingAppointment.Status = appointment.Status;
+                    existingAppointment.Active = appointment.Active;
                     await _context.SaveChangesAsync();
                     TempData["Success"] = "Appointment updated successfully";
                 }
@@ -415,7 +424,7 @@ namespace ClinicManagementSystem.Controllers
                 .Include(a => a.Intake);
 
             // Filter by doctor/assistant (includes doctor group members)
-            if (userType == SessionHelper.TYPE_DOCTOR || userType == SessionHelper.TYPE_ASSISTANT || userType == SessionHelper.TYPE_RECEPTION)
+            if (userType == SessionHelper.TYPE_DOCTOR)
             {
                 if (!doctorId.HasValue)
                 {
@@ -439,15 +448,28 @@ namespace ClinicManagementSystem.Controllers
             return _context.Appointments.Any(e => e.Id == id);
         }
 
+        private async Task<bool> CanEditAppointmentAsync(Appointment appointment)
+        {
+            if (SessionHelper.IsClinicManager(HttpContext.Session))
+            {
+                var clinicId = HttpContext.Session.GetInt32("ClinicId");
+                return clinicId.HasValue && appointment.ClinicId == clinicId && !appointment.IsDeleted;
+            }
+            return await CanAccessAppointmentAsync(appointment);
+        }
+
         private async Task<bool> CanAccessAppointmentAsync(Appointment appointment)
         {
             var userType = SessionHelper.GetUserType(HttpContext.Session);
             var doctorId = SessionHelper.GetDoctorId(HttpContext.Session);
 
+            if (SessionHelper.IsClinicStaff(HttpContext.Session))
+                return _context.CurrentClinicId.HasValue && appointment.ClinicId == _context.CurrentClinicId;
+
             if (userType == SessionHelper.TYPE_ADMIN)
                 return true;
 
-            if ((userType == SessionHelper.TYPE_DOCTOR || userType == SessionHelper.TYPE_ASSISTANT || userType == SessionHelper.TYPE_RECEPTION) && doctorId.HasValue)
+            if ((userType == SessionHelper.TYPE_DOCTOR) && doctorId.HasValue)
             {
                 var groupDoctorIds = await _context.GetGroupDoctorIdsAsync(doctorId.Value);
                 return groupDoctorIds.Contains(appointment.DoctorId);
@@ -463,7 +485,7 @@ namespace ClinicManagementSystem.Controllers
 
             // Patients dropdown
             IQueryable<Patient> patientsQuery = _context.Patients;
-            if (userType == SessionHelper.TYPE_DOCTOR || userType == SessionHelper.TYPE_ASSISTANT || userType == SessionHelper.TYPE_RECEPTION)
+            if (userType == SessionHelper.TYPE_DOCTOR)
             {
                 if (doctorId.HasValue)
                 {
@@ -476,7 +498,7 @@ namespace ClinicManagementSystem.Controllers
 
             // Doctors dropdown
             IQueryable<DoctorInfo> doctorsQuery = _context.DoctorInfos.Where(d => d.Active);
-            if (userType == SessionHelper.TYPE_DOCTOR || userType == SessionHelper.TYPE_ASSISTANT || userType == SessionHelper.TYPE_RECEPTION)
+            if (userType == SessionHelper.TYPE_DOCTOR)
             {
                 if (doctorId.HasValue)
                 {

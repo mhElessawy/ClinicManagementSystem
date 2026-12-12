@@ -102,21 +102,9 @@
                 </div>
                 <div class="card-body">
                     <div class="d-flex gap-2 flex-wrap">
-                        <a asp-controller="Locations" asp-action="Index" class="btn btn-outline-primary">
-                            <i class="fas fa-map-marker-alt"></i> My Locations
-                        </a>
-                        <a asp-controller="Appointments" asp-action="Create" class="btn btn-outline-success">
-                            <i class="fas fa-calendar-plus"></i> New Appointment
-                        </a>
-                        <a asp-controller="Patients" asp-action="Create" class="btn btn-outline-info">
-                            <i class="fas fa-user-plus"></i> New Patient
-                        </a>
-                        <a asp-controller="MyAssistants" asp-action="Index" class="btn btn-outline-warning">
-                            <i class="fas fa-user-nurse"></i> My Assistants
-                        </a>
-                        <a asp-controller="MyReception" asp-action="Index" class="btn btn-outline-secondary">
-                            <i class="fas fa-concierge-bell"></i> My Receptionists
-                        </a>
+                        <a asp-controller="Appointments" asp-action="Index" class="btn btn-outline-primary"><i class="fas fa-calendar-alt"></i> View Appointments</a>
+                        <a asp-controller="Patients" asp-action="Index" class="btn btn-outline-info"><i class="fas fa-users"></i> View Patients</a>
+                        <a asp-controller="PatientDiagnoses" asp-action="Create" class="btn btn-outline-success"><i class="fas fa-stethoscope"></i> New Diagnosis</a>
                     </div>
                 </div>
             </div>
@@ -282,9 +270,14 @@
                             </table>
                         </div>
                         <div class="mt-2 text-end">
-                            <a asp-controller="Appointments" asp-action="Create" class="btn btn-sm btn-outline-info">
-                                <i class="fas fa-plus"></i> Add New Appointment
-                            </a>
+                            @if (ClinicManagementSystem.Helpers.SessionHelper.IsDoctor(Context.Session))
+                            {
+                                <a asp-controller="Appointments" asp-action="Index" class="btn btn-sm btn-outline-info"><i class="fas fa-calendar-alt"></i> View Appointments</a>
+                            }
+                            else
+                            {
+                                <a asp-controller="Appointments" asp-action="Create" class="btn btn-sm btn-outline-info"><i class="fas fa-plus"></i> Add New Appointment</a>
+                            }
                         </div>
                     }
                 </div>

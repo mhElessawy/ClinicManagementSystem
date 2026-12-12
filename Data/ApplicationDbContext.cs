@@ -84,14 +84,14 @@ namespace ClinicManagementSystem.Models
                 .HasOne(da => da.Doctor)
                 .WithMany(d => d.DoctorAssists)
                 .HasForeignKey(da => da.DoctorId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.SetNull);
 
             // DoctorInfo -> DoctorReception (One-to-Many)
             modelBuilder.Entity<DoctorReception>()
                 .HasOne(dr => dr.Doctor)
                 .WithMany(d => d.DoctorReceptions)
                 .HasForeignKey(dr => dr.DoctorId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.SetNull);
 
             // DoctorInfo -> Patient (One-to-Many)
             modelBuilder.Entity<Patient>()

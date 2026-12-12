@@ -39,6 +39,16 @@ namespace ClinicManagementSystem.Controllers
                 ViewBag.TodayDiagnoses = await _context.PatientDiagnoses
                     .CountAsync(d => d.DiagnosisDate.Date == DateTime.Today);
             }
+            else if (SessionHelper.IsClinicStaff(HttpContext.Session))
+            {
+                ViewBag.TotalPatients = await _context.Patients.CountAsync();
+                ViewBag.TotalDiagnoses = await _context.PatientDiagnoses.CountAsync();
+                ViewBag.TodayDiagnoses = await _context.PatientDiagnoses.CountAsync(d => d.DiagnosisDate.Date == DateTime.Today);
+                ViewBag.TodayAppointments = await _context.Appointments.Include(a => a.Patient).Include(a => a.Doctor)
+                    .Where(a => a.AppointmentDate == DateTime.Today && !a.IsDeleted && a.Status == "Scheduled").OrderBy(a => a.AppointmentTime).ToListAsync();
+                ViewBag.TomorrowAppointments = await _context.Appointments.Include(a => a.Patient).Include(a => a.Doctor)
+                    .Where(a => a.AppointmentDate == DateTime.Today.AddDays(1) && !a.IsDeleted && a.Status == "Scheduled").OrderBy(a => a.AppointmentTime).ToListAsync();
+            }
             else if ((userType == SessionHelper.TYPE_DOCTOR || userType == SessionHelper.TYPE_ASSISTANT || userType == SessionHelper.TYPE_RECEPTION) && doctorId.HasValue)
             {
                 var groupDoctorIds = await _context.GetGroupDoctorIdsAsync(doctorId.Value);
