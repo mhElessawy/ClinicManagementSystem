@@ -1,0 +1,32 @@
+@model ClinicManagementSystem.Models.ClinicDetails
+@{
+    ViewData["Title"] = "Clinic users";
+    var accounts = Model.Managers.Select(u => (Type: "Manager", Id: u.Id, Name: u.UserFullName ?? u.UserName, Username: u.UserName))
+        .Concat(Model.Doctors.Select(u => (Type: "Doctor", Id: u.Id, Name: u.DoctorName, Username: u.LoginUsername ?? "")))
+        .Concat(Model.Assistants.Select(u => (Type: "Assistant", Id: u.Id, Name: u.AssistName, Username: u.LoginUsername ?? "")))
+        .Concat(Model.Receptionists.Select(u => (Type: "Reception", Id: u.Id, Name: u.ReceptionName, Username: u.LoginUsername ?? "")));
+}
+<a asp-action="Index" class="text-decoration-none">Back to dashboard</a>
+<h2 class="mt-3"><i class="fas fa-users text-primary"></i> Clinic users</h2>
+<p class="text-muted">Change passwords for accounts belonging to your clinic.</p>
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Name</th><th>Username</th><th>Account type</th><th>Actions</th></tr></thead>
+            <tbody>
+                @foreach (var account in accounts)
+                {
+                    <tr>
+                        <td>@account.Name</td><td>@account.Username</td><td>@account.Type</td>
+                        <td><a asp-action="ChangePassword" asp-route-accountType="@account.Type" asp-route-accountId="@account.Id" class="btn btn-sm btn-outline-primary"><i class="fas fa-key"></i> Change password</a></td>
+                    </tr>
+                }
+                @if (!accounts.Any())
+                {
+                    <tr><td colspan="4" class="text-center text-muted py-4">No accounts in your clinic.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+

@@ -58,6 +58,9 @@ else
                                     }
                                 </td>
                                 <td class="text-end">
+                                    <a asp-action="ChangePassword" asp-route-accountType="Assistant" asp-route-accountId="@assistant.Id" class="btn btn-sm btn-outline-primary text-nowrap me-1">
+                                        <i class="fas fa-key"></i> Change password
+                                    </a>
                                     <a asp-action="EditAssistant" asp-route-id="@assistant.Id" class="btn btn-sm btn-outline-primary me-1">
                                         <i class="fas fa-edit"></i> Edit
                                     </a>

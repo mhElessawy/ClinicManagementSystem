@@ -107,7 +107,15 @@ public partial class ApplicationDbContext
                 throw new UnauthorizedAccessException("Select a clinic for this record.");
 
             if (entry.Entity is UserInfo user && !IsSiteAdmin)
-                throw new UnauthorizedAccessException("Only the site administrator can manage system accounts.");
+            {
+                // Clinic managers may change only the password of an existing clinic account.
+                var passwordOnly = entry.State == EntityState.Modified && user.RoleId != 1 &&
+                    _httpContextAccessor?.HttpContext is { } managerHttp &&
+                    SessionHelper.IsClinicManager(managerHttp.Session) &&
+                    entry.Properties.Where(p => p.IsModified).All(p => p.Metadata.Name == nameof(UserInfo.UserPassword));
+                if (!passwordOnly)
+                    throw new UnauthorizedAccessException("Only the site administrator can manage system accounts.");
+            }
 
             // Validate every tenant-owned foreign key, including posted doctor/patient/group IDs.
             // This also covers child rows attached as an invoice graph.

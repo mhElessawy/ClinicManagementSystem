@@ -14,25 +14,26 @@
 
     <!-- Custom CSS -->
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/workspace.css" asp-append-version="true" />
 </head>
-<body>
+<body class="@(ClinicManagementSystem.Helpers.SessionHelper.IsLoggedIn(Context.Session) ? "app-workspace" : "")">
     <header>
         <nav class="navbar navbar-expand-lg navbar-toggleable-lg navbar-dark bg-primary border-bottom box-shadow mb-3">
             <div class="container-fluid">
                 <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
                     <i class="fas fa-hospital"></i> Clinic System
                 </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#workspaceNavigation" aria-controls="workspaceNavigation" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-lg-inline-flex justify-content-between">
+                <div id="workspaceNavigation" class="navbar-collapse collapse d-lg-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
                         @if (ClinicManagementSystem.Helpers.SessionHelper.IsSuperAdmin(Context.Session))
                         {
                             <li class="nav-item"><a class="nav-link" asp-controller="Clinics" asp-action="Index">Clinics</a></li>
                         }
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">
+                            <a class="nav-link" asp-area="" asp-controller="@(Context.Session.GetString("UserType") == "ClinicManager" ? "ClinicManager" : "Home")" asp-action="Index">
                                 <i class="fas fa-home"></i> Dashboard
                             </a>
                         </li>
@@ -150,6 +151,11 @@
                             </li>
                         }
 
+                        @if (userType == "ClinicManager")
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="ClinicManager" asp-action="Users"><i class="fas fa-users-cog"></i> User Passwords</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="ClinicManager" asp-action="DiagnosisTemplates"><i class="fas fa-file-medical"></i> Diagnosis Templates</a></li>
+                        }
                         @if ((userType == "Admin" && !ClinicManagementSystem.Helpers.SessionHelper.IsSuperAdmin(Context.Session)) || userType == "Doctor")
                         {
                             <li class="nav-item">
@@ -251,7 +257,7 @@
         </nav>
     </header>
 
-    <div class="container">
+    <div class="container workspace-content">
         @if (TempData["Success"] != null)
         {
             <div class="alert alert-success alert-dismissible fade show">
@@ -290,6 +296,19 @@
     <!-- Bootstrap 5 JS Bundle from CDN -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
+    <script>
+    const navigationLinks = [...document.querySelectorAll('.app-workspace #workspaceNavigation a[href]')].filter(link => !link.getAttribute('href').startsWith('#'));
+    const currentPath = window.location.pathname.replace(/\/$/, '').toLowerCase();
+    const exactLinks = navigationLinks.filter(link => new URL(link.href).pathname.replace(/\/$/, '').toLowerCase() === currentPath);
+    const matchingLinks = exactLinks.length ? exactLinks : navigationLinks.filter(link => {
+        const path = new URL(link.href).pathname.toLowerCase();
+        return path !== '/' && path.split('/')[1] === currentPath.split('/')[1] && path.endsWith('/index');
+    });
+    matchingLinks.forEach(link => {
+        link.classList.add('active');
+        link.setAttribute('aria-current', 'page');
+    });
+</script>
     <!-- Custom JS -->
     <script src="~/js/site.js" asp-append-version="true"></script>
 

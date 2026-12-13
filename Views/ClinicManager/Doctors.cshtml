@@ -81,6 +81,9 @@ else
                                     }
                                 </td>
                                 <td class="text-end">
+                                    <a asp-action="ChangePassword" asp-route-accountType="Doctor" asp-route-accountId="@doctor.Id" class="btn btn-sm btn-outline-primary text-nowrap me-1">
+                                        <i class="fas fa-key"></i> Change password
+                                    </a>
                                     <a asp-action="EditDoctor" asp-route-id="@doctor.Id" class="btn btn-sm btn-outline-primary">
                                         <i class="fas fa-edit"></i> Edit
                                     </a>

@@ -16,3 +16,30 @@
 .clinic-section td { padding: 15px 20px; border-color: #edf1f5; }
 .clinic-section tr:last-child td { border-bottom: 0; }
 @media (max-width: 576px) { .clinic-hero { padding: 22px; } .clinic-stat { padding: 16px; } }
+
+.clinic-details { max-width: 1440px; margin-inline: auto; padding-top: 0; }
+.clinic-details > a { color: #64748b; font-size: .85rem; font-weight: 500; }
+.clinic-hero { background: linear-gradient(115deg, #17334e, #1b626a); border-radius: 16px; padding: 32px; box-shadow: 0 8px 24px #12314d0a; }
+.clinic-hero h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -.035em; }
+.clinic-hero .btn { font-size: .83rem; font-weight: 600; padding: 10px 16px; }
+.clinic-stat { border-radius: 12px; box-shadow: none; position: relative; padding: 22px; }
+.clinic-stat i { background: #eaf5f3; padding: 10px; border-radius: 10px; width: 38px; text-align: center; }
+.clinic-stat strong { margin-top: 6px; letter-spacing: -.04em; }
+.clinic-section-nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; background: #e9eef4; border-radius: 12px; }
+.clinic-section-nav a { color: #53657a; text-decoration: none; padding: 10px 14px; font-size: .82rem; font-weight: 600; border-radius: 8px; }
+.clinic-section-nav a:hover, .clinic-section-nav a:focus-visible { background: #fff; color: #176e77; box-shadow: 0 2px 5px #12314d09; }
+.clinic-section-nav i { margin-right: 6px; }
+.clinic-section { scroll-margin-top: 24px; border-radius: 12px; box-shadow: 0 2px 8px #12314d03; }
+.clinic-section h2 { font-size: 1rem; letter-spacing: -.015em; margin-bottom: 16px; }
+.clinic-section td { font-size: .85rem; padding: 18px 20px; }
+.clinic-section td:first-child { font-weight: 600; color: #24334b; }
+.clinic-section .badge { font-weight: 500; padding: 7px 10px; border-radius: 6px; }
+.clinic-section .btn-outline-primary { border-color: #dce5ed; color: #256d7a; background: #fff; font-size: .75rem; }
+.clinic-section .btn-outline-primary:hover { background: #eaf5f3; border-color: #9ec7c6; }
+@media (max-width: 575.98px) {
+    .clinic-hero { padding: 22px; }
+    .clinic-subscription form, .clinic-subscription form .btn { width: 100%; }
+    .clinic-stat { padding: 16px; }
+    .clinic-section-nav { flex-wrap: nowrap; overflow-x: auto; }
+    .clinic-section-nav a { white-space: nowrap; }
+}

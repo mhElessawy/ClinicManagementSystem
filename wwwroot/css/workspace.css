@@ -1,0 +1,80 @@
+/* Shared workspace for all signed-in roles. */
+.app-workspace { background: #f4f6fa; color: #24334b; margin: 0; min-height: 100vh; }
+.app-workspace .navbar { background: #12243b !important; border: 0 !important; box-shadow: none; padding: 22px 16px; margin: 0 !important; }
+.app-workspace .navbar-brand { font-size: 1.15rem; font-weight: 700; letter-spacing: -.03em; padding: 12px 8px 26px; }
+.app-workspace .navbar-brand i { color: #67d5cc; }
+.app-workspace .navbar-nav { gap: 6px; }
+.app-workspace .navbar .nav-link { padding: 12px 14px; border-radius: 9px; font-size: .9rem; color: #b8c7db; transition: background .15s, color .15s; }
+.app-workspace .navbar .nav-link:hover, .app-workspace .navbar .nav-link:focus-visible { background: #ffffff0d; color: #fff; }
+.app-workspace .navbar .nav-link.active { color: #fff; background: #237b83; font-weight: 600; }
+.app-workspace .navbar .nav-link i { display: inline-block; width: 22px; color: #83a5c1; }
+.app-workspace .navbar .nav-link.active i { color: #aff3e9; }
+.app-workspace .navbar .dropdown-menu { background: #1b324c; border: 1px solid #ffffff14; padding: 8px; border-radius: 10px; }
+.app-workspace .navbar .dropdown-item { color: #d5dfec; padding: 10px; border-radius: 6px; font-size: .85rem; white-space: normal; }
+.app-workspace .navbar .dropdown-item:hover, .app-workspace .navbar .dropdown-item:focus { background: #ffffff12; color: white; }
+.app-workspace .navbar .dropdown-item-text .text-muted { color: #a3b8cf !important; }
+.app-workspace .navbar .dropdown-divider { border-color: #ffffff20; }
+.app-workspace .workspace-content { max-width: none; padding: 32px; }
+.app-workspace .footer { position: static; width: auto; line-height: 1.5; padding: 20px; font-size: .78rem; background: #f4f6fa; }
+.app-workspace .card:hover { transform: none; }
+@media (min-width: 992px) {
+    .app-workspace > header { position: fixed; inset: 0 auto 0 0; width: 244px; z-index: 1030; background: #12243b; overflow-y: auto; }
+    .app-workspace .navbar { min-height: 100%; align-items: stretch; }
+    .app-workspace .navbar > .container-fluid { flex-direction: column; align-items: stretch; padding: 0; }
+    .app-workspace .navbar-collapse { flex-direction: column; align-items: stretch; flex: 1; }
+    .app-workspace .navbar-nav { flex-direction: column; flex-grow: 0 !important; }
+    .app-workspace .navbar-collapse > .navbar-nav:last-child { margin-top: auto; padding-top: 28px; border-top: 1px solid #ffffff14; }
+    .app-workspace .navbar .dropdown-menu { position: static; margin-top: 6px; min-width: 0; }
+    .app-workspace .workspace-content, .app-workspace > .footer { margin-left: 244px; margin-right: 0; width: calc(100% - 244px); }
+}
+@media (max-width: 991.98px) {
+    .app-workspace .navbar-brand { padding: 4px 0; }
+    .app-workspace .navbar-collapse { padding-top: 20px; }
+    .app-workspace .workspace-content { padding: 20px 16px; }
+}
+
+
+/* Consistent surfaces, forms and tables throughout the application. */
+.app-workspace { --workspace-accent: #237b83; font-family: "Segoe UI", Arial, sans-serif; }
+.app-workspace main { min-width: 0; }
+.app-workspace h1, .app-workspace h2, .app-workspace h3 { letter-spacing: -.025em; color: #1c334d; }
+.app-workspace .bg-primary h1, .app-workspace .bg-primary h2, .app-workspace .bg-primary h3,
+.app-workspace .clinic-hero h1 { color: inherit; }
+.app-workspace .card { border: 1px solid #e3e9f0; border-radius: 14px; box-shadow: 0 3px 14px #18334e06; transition: none; }
+.app-workspace .card:hover { box-shadow: 0 3px 14px #18334e06; }
+.app-workspace .card-header { padding: 18px 22px; border-bottom: 1px solid #e8edf3; }
+.app-workspace .card-header:first-child { border-radius: 13px 13px 0 0; }
+.app-workspace .card-header:not([class*="bg-"]) { background: #fff; }
+.app-workspace .card-body { padding: 24px; }
+.app-workspace .card-body i { display: inline-block; }
+.app-workspace .table { border-radius: 0; margin-bottom: 0; --bs-table-hover-bg: #f5f9fb; }
+.app-workspace .table th { background: #f2f5f9; color: #62738a; font-size: .75rem; font-weight: 600; letter-spacing: .04em; padding: 15px 18px; border-bottom: 1px solid #e3e9f0; }
+.app-workspace .table td { padding: 15px 18px; border-color: #edf1f5; vertical-align: middle; font-size: .875rem; }
+.app-workspace .table-responsive { border-radius: 10px; }
+.app-workspace .form-label, .app-workspace label.control-label { color: #40546d; font-size: .875rem; font-weight: 600; margin-bottom: 8px; }
+.app-workspace .form-control, .app-workspace .form-select { border-color: #dce4ee; border-radius: 8px; padding: 10px 12px; }
+.app-workspace .form-control:focus, .app-workspace .form-select:focus { border-color: #6aa8ac; box-shadow: 0 0 0 3px #237b8318; }
+.app-workspace .btn { border-radius: 8px; font-weight: 500; font-size: .875rem; }
+.app-workspace .btn-primary { --bs-btn-bg: #237b83; --bs-btn-border-color: #237b83; --bs-btn-hover-bg: #1a6269; --bs-btn-hover-border-color: #1a6269; --bs-btn-active-bg: #164f55; --bs-btn-active-border-color: #164f55; }
+.app-workspace .btn-outline-primary { --bs-btn-color: #237b83; --bs-btn-border-color: #a7c7ca; --bs-btn-hover-bg: #237b83; --bs-btn-hover-border-color: #237b83; --bs-btn-active-bg: #1a6269; --bs-btn-active-border-color: #1a6269; }
+.app-workspace .btn-sm { padding: 6px 11px; font-size: .78rem; }
+.app-workspace .alert { border: 1px solid transparent; border-radius: 10px; }
+.app-workspace .breadcrumb { font-size: .85rem; }
+.app-workspace .pagination { --bs-pagination-color: #237b83; --bs-pagination-active-bg: #237b83; --bs-pagination-active-border-color: #237b83; }
+.app-workspace .navbar .dropdown-toggle { white-space: normal; }
+.app-workspace .navbar a:focus-visible { outline: 2px solid #83ded5; outline-offset: 2px; }
+@media (max-width: 991.98px) {
+    .app-workspace .navbar > .container-fluid { flex-direction: row; }
+    .app-workspace .navbar-collapse { flex-basis: 100%; max-height: 70vh; overflow-y: auto; }
+    .app-workspace .navbar-collapse > .navbar-nav:last-child { border-top: 1px solid #ffffff14; margin-top: 12px; padding-top: 12px; }
+    .app-workspace .navbar .dropdown-menu { position: static; }
+}
+@media (max-width: 575.98px) {
+    .app-workspace .card-body { padding: 18px; }
+    .app-workspace .table th, .app-workspace .table td { padding: 12px; }
+}
+@media print {
+    .app-workspace > header, .app-workspace > footer { display: none !important; }
+    .app-workspace .workspace-content { width: 100%; margin: 0; padding: 0; }
+    .app-workspace { background: #fff; }
+}

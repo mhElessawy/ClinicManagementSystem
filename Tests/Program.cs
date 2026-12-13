@@ -279,6 +279,44 @@ await using (var db = Open())
     await db.SaveChangesAsync();
 }
 
+// Clinic managers may reset only accounts in their own clinic.
+Login(clinics[0].Id, userId: managers[0].Id);
+await using (var db = Open())
+{
+    var controller = new ClinicManagementSystem.Controllers.ClinicManagerController(db, null!, null!)
+    {
+        ControllerContext = new ControllerContext { HttpContext = http },
+        TempData = new Microsoft.AspNetCore.Mvc.ViewFeatures.TempDataDictionary(http, new TestTempDataProvider())
+    };
+    var users = (ViewResult)await controller.Users();
+    Check(((ClinicDetails)users.Model!).Doctors.All(d => d.ClinicId == clinics[0].Id), "Manager lists only own clinic accounts");
+    var targets = new[] { ("Manager", managers[0].Id), ("Doctor", doctors[0].Id),
+        ("Assistant", (await db.DoctorAssists.FirstAsync()).Id), ("Reception", (await db.DoctorReceptions.FirstAsync()).Id) };
+    foreach (var (type, id) in targets)
+    {
+        Check(await controller.ChangePassword(new ClinicPasswordUpdate { AccountType = type, AccountId = id, NewPassword = "Manager123!", ConfirmPassword = "Manager123!" }) is RedirectToActionResult,
+            $"Manager resets own clinic {type} password");
+        var hash = type switch {
+            "Manager" => (await db.UserInfos.FindAsync(id))!.UserPassword,
+            "Doctor" => (await db.DoctorInfos.FindAsync(id))!.LoginPassword,
+            "Assistant" => (await db.DoctorAssists.FindAsync(id))!.LoginPassword,
+            _ => (await db.DoctorReceptions.FindAsync(id))!.LoginPassword };
+        Check(BCrypt.Net.BCrypt.Verify("Manager123!", hash), $"Manager reset stores BCrypt for {type}");
+    }
+    foreach (var (type, id) in new[] { ("Manager", managers[1].Id), ("Doctor", doctors[1].Id) })
+    {
+        Check(await controller.ChangePassword(type, id) is NotFoundResult, "Other clinic password form denied");
+        Check(await controller.ChangePassword(new ClinicPasswordUpdate { AccountType = type, AccountId = id, NewPassword = "Blocked123!", ConfirmPassword = "Blocked123!" }) is NotFoundResult,
+            "Other clinic password update denied");
+    }
+    controller.ModelState.AddModelError("ConfirmPassword", "Mismatch");
+    Check(await controller.ChangePassword(new ClinicPasswordUpdate { AccountType = "Doctor", AccountId = doctors[0].Id }) is ViewResult, "Invalid manager password form rejected");
+    controller.ModelState.Clear();
+    Login(clinics[0].Id, "Doctor", doctors[0].Id);
+    Check(await controller.Users() is ForbidResult, "Doctor cannot list password administration accounts");
+    Check(await controller.ChangePassword("Manager", managers[0].Id) is ForbidResult, "Doctor cannot open password administration");
+    Check(await controller.ChangePassword(new ClinicPasswordUpdate { AccountType = "Manager", AccountId = managers[0].Id }) is ForbidResult, "Doctor cannot reset other accounts");
+}
 // Clinic account password administration and creation restrictions.
 Login(null, "Admin");
 await using (var db = Open())
